@@ -1,0 +1,11 @@
+{
+  "name": "Agri Nexus",
+  "short_name": "AgriNexus",
+  "description": "AI-powered farming companion for Indian smallholder farmers",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8e7",
+  "theme_color": "#2e7d32",
+  "orientation": "portrait",
+  "lang": "en"
+}
