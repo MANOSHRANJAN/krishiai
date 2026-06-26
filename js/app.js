@@ -11,6 +11,9 @@ import { renderAssistant }  from "./modules/assistant.js";
 import { renderFertilizer } from "./modules/fertilizer.js";
 import { renderWeather }    from "./modules/weather.js";
 import { renderMandi }      from "./modules/mandi.js";
+import { renderRecommend }  from "./modules/recommend.js";
+import { renderMarket }     from "./modules/market.js";
+import { renderSchemes }    from "./modules/schemes.js";
 
 // Restore language from saved state (and sync <html lang>)
 const state = loadState();
@@ -27,6 +30,9 @@ route("assistant",  (root, p) => loadState().onboarded ? renderAssistant(root, p
 route("fertilizer", (root, p) => loadState().onboarded ? renderFertilizer(root, p) : renderOnboarding(root));
 route("weather",    (root, p) => loadState().onboarded ? renderWeather(root, p)    : renderOnboarding(root));
 route("mandi",      (root, p) => loadState().onboarded ? renderMandi(root, p)      : renderOnboarding(root));
+route("recommend",  (root, p) => loadState().onboarded ? renderRecommend(root, p)  : renderOnboarding(root));
+route("market",     (root, p) => loadState().onboarded ? renderMarket(root, p)     : renderOnboarding(root));
+route("schemes",    (root, p) => loadState().onboarded ? renderSchemes(root, p)    : renderOnboarding(root));
 
 // Default to home if no hash
 if (!location.hash) location.hash = "#/home";

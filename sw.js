@@ -1,7 +1,7 @@
 // sw.js — Krishi AI service worker.
 // Cache-first for static app shell, network-first for HTML, runtime cache for everything else.
 
-const CACHE = "krishi-ai-v3";
+const CACHE = "krishi-ai-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -23,6 +23,9 @@ const APP_SHELL = [
   "./js/modules/fertilizer.js",
   "./js/modules/weather.js",
   "./js/modules/mandi.js",
+  "./js/modules/recommend.js",
+  "./js/modules/market.js",
+  "./js/modules/schemes.js",
   "./js/data/crops.js",
   "./js/data/diseases.js",
   "./js/data/fertilizers.js",
@@ -30,6 +33,9 @@ const APP_SHELL = [
   "./js/data/weather.js",
   "./js/data/mandi.js",
   "./js/data/qa.js",
+  "./js/data/schemes.js",
+  "./js/data/marketplace.js",
+  "./js/data/recommendations.js",
 ];
 
 self.addEventListener("install", (e) => {

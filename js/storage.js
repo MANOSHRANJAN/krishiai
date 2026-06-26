@@ -11,6 +11,7 @@ const DEFAULTS = {
   scans: [],          // saved plant doctor results
   alerts: [],         // mandi price alerts
   chat: [],           // assistant chat history (capped)
+  listings: [],       // user's own marketplace sell listings
 };
 
 let _state = null;
@@ -98,4 +99,16 @@ export function resetAll() {
   try { localStorage.removeItem(KEY); } catch (_) {}
   _state = null;
   return loadState();
+}
+
+export function addListing(listing) {
+  const s = loadState();
+  const listings = [listing, ...(s.listings || [])].slice(0, 30);
+  return saveState({ listings });
+}
+
+export function removeListing(id) {
+  const s = loadState();
+  const listings = (s.listings || []).filter(l => l.id !== id);
+  return saveState({ listings });
 }

@@ -156,6 +156,23 @@ export function renderHome(root) {
 
   page.appendChild(summaryGrid);
 
+  // More features (Recommend / Market / Schemes)
+  const more = document.createElement("h2");
+  more.style.margin = "8px 0 0";
+  more.style.fontSize = "18px";
+  more.textContent = t("more") || "More";
+  page.appendChild(more);
+
+  const moreGrid = document.createElement("div");
+  moreGrid.className = "grid-2";
+  moreGrid.appendChild(tile(icon("seedling", { size: 32 }), t("recommendTitle"), t("recommendIntro"), "#33691e", () => navigate("recommend")));
+  moreGrid.appendChild(tile(icon("cart",     { size: 32 }), t("marketTitle"),     t("marketIntro"),     "#bf360c", () => navigate("market")));
+  page.appendChild(moreGrid);
+
+  const schemesTile = tile(icon("scheme", { size: 32 }), t("schemesTitle"), t("schemesIntro"), "#1565c0", () => navigate("schemes"));
+  schemesTile.style.width = "100%";
+  page.appendChild(schemesTile);
+
   // Location chip (multi-crop is handled by the switcher above)
   const ctxRow = document.createElement("div");
   ctxRow.className = "context-strip";
