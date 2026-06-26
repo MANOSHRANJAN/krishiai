@@ -1,11 +1,16 @@
 {
   "name": "Agri Nexus",
   "short_name": "AgriNexus",
-  "description": "AI-powered farming companion for Indian smallholder farmers",
+  "description": "AI-powered farming companion for Indian smallholder farmers — plant doctor, fertilizer scanner, weather, mandi prices, voice assistant. Offline-first, multilingual (English, Hindi, Assamese).",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#fff8e7",
   "theme_color": "#2e7d32",
   "orientation": "portrait",
-  "lang": "en"
+  "lang": "en",
+  "categories": ["productivity", "education", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
 }

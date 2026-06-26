@@ -350,7 +350,12 @@ export const LANG_META = {
 
 let _current = "en";
 export function setLang(code) {
-  if (STRINGS[code]) _current = code;
+  if (STRINGS[code]) {
+    _current = code;
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = code;
+    }
+  }
 }
 export function getLang() { return _current; }
 

@@ -3,7 +3,7 @@
 import { renderShell } from "../chrome.js";
 import { t, tn, getLang } from "../i18n.js";
 import { icon } from "../icons.js";
-import { getState, pushChat, clearChat } from "../storage.js";
+import { getState, pushChat } from "../storage.js";
 import { getCrop } from "../data/crops.js";
 import { getLocation } from "../data/locations.js";
 import { findAnswer, suggestedQuestions } from "../data/qa.js";

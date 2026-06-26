@@ -226,7 +226,6 @@ export function renderDoctor(root) {
       });
       toast(t("saved"));
     });
-    retake.querySelector ? null : null;
     retake.addEventListener("click", () => {
       stage = "idle";
       imageDataUrl = null;

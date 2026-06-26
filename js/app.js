@@ -12,7 +12,7 @@ import { renderFertilizer } from "./modules/fertilizer.js";
 import { renderWeather }    from "./modules/weather.js";
 import { renderMandi }      from "./modules/mandi.js";
 
-// Restore language from saved state
+// Restore language from saved state (and sync <html lang>)
 const state = loadState();
 setLang(state.lang || "en");
 
@@ -32,6 +32,12 @@ route("mandi",      (root, p) => loadState().onboarded ? renderMandi(root, p)   
 if (!location.hash) location.hash = "#/home";
 
 start();
+
+// Remove the boot splash once the app has painted its first route
+requestAnimationFrame(() => {
+  const splash = document.getElementById("boot-splash");
+  if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+});
 
 // Expose for quick console debugging
 window.__agri = { saveState, navigate, state: () => loadState() };

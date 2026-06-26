@@ -68,6 +68,31 @@ body {
   min-height: 100dvh;
 }
 
+/* Desktop: dim the area outside the phone-sized shell so it looks intentional */
+@media (min-width: 720px) {
+  body {
+    background:
+      radial-gradient(ellipse at top, #f3e9c8 0%, #fff8e7 35%, #f4ecd2 100%);
+    padding: 24px 0;
+  }
+  .app-shell {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-radius: 28px;
+    overflow: hidden;
+    min-height: calc(100dvh - 48px);
+  }
+  /* Bottom nav must stay glued to the phone shell, not the viewport */
+  .bottom-nav {
+    position: sticky;
+    bottom: 0;
+    left: auto;
+    transform: none;
+    border-radius: 0 0 28px 28px;
+  }
+  .composer { bottom: 12px; }
+  .toast { bottom: 40px; }
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -904,6 +929,53 @@ img { max-width: 100%; display: block; }
   clip: rect(0,0,0,0);
   border: 0;
   white-space: nowrap;
+}
+
+/* ============================================
+   Boot splash (shown before app.js renders)
+   ============================================ */
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #43a047 0%, #1b5e20 100%);
+  color: #fff8e7;
+  text-align: center;
+  gap: 16px;
+  animation: bootIn .25s ease;
+  z-index: 200;
+}
+.boot-splash__mark {
+  width: 96px; height: 96px;
+  border-radius: 28px;
+  background: rgba(255,255,255,.12);
+  display: grid; place-items: center;
+  margin-bottom: 12px;
+}
+.boot-splash__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+.boot-splash__spinner {
+  margin-top: 12px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,.25);
+  border-top-color: #fff;
+  animation: spin 1s linear infinite;
+}
+@keyframes bootIn { from { opacity: 0 } to { opacity: 1 } }
+
+/* Route fade — applied to .page on every render */
+.page {
+  animation: pageIn .18s ease;
+}
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ============================================
