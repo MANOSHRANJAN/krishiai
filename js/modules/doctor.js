@@ -3,7 +3,7 @@
 import { renderShell } from "../chrome.js";
 import { t, tn, getLang } from "../i18n.js";
 import { icon } from "../icons.js";
-import { getState, pushScan } from "../storage.js";
+import { getState, pushScan, setActiveCrop } from "../storage.js";
 import { getCrop } from "../data/crops.js";
 import { diseasesForCrop, getDisease } from "../data/diseases.js";
 import { speak } from "../voice.js";
@@ -11,10 +11,7 @@ import { escapeHTML, fileToDataURL, toast, h } from "../ui.js";
 import { navigate } from "../router.js";
 
 export function renderDoctor(root) {
-  const state = getState();
-  const crop = getCrop(state.cropId);
   const lang = getLang();
-
   const { page } = renderShell(root, { title: t("plantDoctorTitle"), showBack: true });
 
   // Stage state
@@ -22,14 +19,29 @@ export function renderDoctor(root) {
   let imageDataUrl = null;
   let diagnosis = null;
 
+  // Helper to always read fresh state (after a crop switch)
+  function ctx() {
+    const s = getState();
+    return { state: s, crop: getCrop(s.activeCropId) };
+  }
+
   function paint() {
     page.innerHTML = "";
+    const { state } = ctx();
+    page.appendChild(buildCropSwitcher(state, () => {
+      // crop switched: re-render from idle, drop any stale diagnosis
+      diagnosis = null;
+      stage = "idle";
+      imageDataUrl = null;
+      paint();
+    }));
     if (stage === "idle")      paintIdle();
     else if (stage === "analyzing") paintAnalyzing();
     else                            paintResult();
   }
 
   function paintIdle() {
+    const { crop } = ctx();
     const hero = h(`
       <section class="capture-hero">
         <span class="big-emoji" aria-hidden="true" style="color:${crop?.color || "#2e7d32"}">${icon("leaf", { size: 64 })}</span>
@@ -215,9 +227,10 @@ export function renderDoctor(root) {
       navigate("assistant", { q: tn(d.disease.name) });
     });
     actions.querySelector("#save-btn").addEventListener("click", () => {
+      const { state } = ctx();
       pushScan({
         id: "scan-" + Date.now(),
-        cropId: state.cropId,
+        cropId: state.activeCropId,
         diseaseId: d.disease.id,
         confidence: d.confidence,
         affectedPct: d.affectedPct,
@@ -238,13 +251,50 @@ export function renderDoctor(root) {
     stage = "analyzing";
     paint();
     setTimeout(() => {
-      diagnosis = simulateDiagnosis(crop);
+      const active = getCrop(getState().activeCropId);
+      diagnosis = simulateDiagnosis(active);
       stage = "result";
       paint();
     }, 1400);
   }
 
   paint();
+}
+
+// Shared crop switcher used by Doctor + Fertilizer pages.
+function buildCropSwitcher(state, onChange) {
+  const cropIds = state.cropIds || [];
+  const switcher = document.createElement("div");
+  switcher.className = "crop-switcher";
+  switcher.setAttribute("role", "tablist");
+  switcher.setAttribute("aria-label", t("yourCrops"));
+  for (const cid of cropIds) {
+    const c = getCrop(cid);
+    if (!c) continue;
+    const isActive = cid === state.activeCropId;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "crop-chip" + (isActive ? " crop-chip--active" : "");
+    chip.setAttribute("role", "tab");
+    chip.setAttribute("aria-selected", isActive ? "true" : "false");
+    chip.innerHTML = `
+      <span class="crop-chip__dot" style="background:${c.color};">${escapeHTML(c.short)}</span>
+      <span class="crop-chip__name">${escapeHTML(tn(c.name))}</span>
+    `;
+    chip.addEventListener("click", () => {
+      if (cid === state.activeCropId) return;
+      setActiveCrop(cid);
+      onChange();
+    });
+    switcher.appendChild(chip);
+  }
+  const addChip = document.createElement("button");
+  addChip.type = "button";
+  addChip.className = "crop-chip crop-chip--add";
+  addChip.innerHTML = `<span style="font-weight:800;">＋</span> <span>${escapeHTML(t("addCrop"))}</span>`;
+  addChip.addEventListener("click", () => navigate("onboarding"));
+  switcher.appendChild(addChip);
+  return switcher;
 }
 
 // Pick a plausible disease for the user's crop, with a deterministic-ish but varied choice.

@@ -10,10 +10,13 @@ import { navigate } from "../router.js";
 
 export function renderOnboarding(root) {
   let step = 1;
+  const existing = getState();
   const draft = {
-    lang: getState().lang || "en",
-    cropId: getState().cropId || null,
-    locationId: getState().locationId || null,
+    lang: existing.lang || "en",
+    cropIds: Array.isArray(existing.cropIds) && existing.cropIds.length
+      ? [...existing.cropIds]
+      : (existing.cropId ? [existing.cropId] : []),
+    locationId: existing.locationId || null,
   };
 
   // Build the overlay shell once; re-render the inner card per step.
@@ -60,26 +63,38 @@ export function renderOnboarding(root) {
   }
 
   function renderCrop(card) {
+    const count = draft.cropIds.length;
     card.innerHTML = `
       <p class="onboard__step">2 / 3</p>
       <h2 class="onboard__title">${escapeHTML(t("pickCrop"))}</h2>
+      <p class="page__sub" style="margin:-8px 0 0;">${escapeHTML(t("pickCropsHelp"))}</p>
       <div class="opt-grid" id="crop-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
+      <p id="sel-count" style="margin:0; font-weight:700; color:var(--c-primary); text-align:center; min-height: 1.4em;">
+        ${count ? escapeHTML(t("selectedCount", { n: count })) : escapeHTML(t("needAtLeastOne"))}
+      </p>
       <div style="display:flex; gap:12px;">
         <button class="btn btn--ghost" id="back-btn" style="flex:1;">${escapeHTML(t("back"))}</button>
-        <button class="btn btn--primary" id="next-btn" style="flex:2;" ${draft.cropId ? "" : "disabled"}>${escapeHTML(t("next"))}</button>
+        <button class="btn btn--primary" id="next-btn" style="flex:2;" ${count ? "" : "disabled"}>${escapeHTML(t("next"))}</button>
       </div>
     `;
     const grid = card.querySelector("#crop-grid");
     for (const c of CROPS) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = draft.cropId === c.id ? "selected" : "";
+      const isOn = draft.cropIds.includes(c.id);
+      btn.className = isOn ? "selected" : "";
+      btn.setAttribute("aria-pressed", isOn ? "true" : "false");
       btn.innerHTML = `
-        <span class="icon" style="background:${c.color};color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;">${escapeHTML(c.short)}</span>
+        <span class="icon" style="background:${c.color};color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px; position:relative;">
+          ${escapeHTML(c.short)}
+          ${isOn ? `<span style="position:absolute; bottom:-4px; right:-4px; background:var(--c-primary); color:#fff; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:800; border:2px solid var(--c-surface);">✓</span>` : ""}
+        </span>
         <span style="font-size:13px;text-align:center;">${escapeHTML(tn(c.name))}</span>
       `;
       btn.addEventListener("click", () => {
-        draft.cropId = c.id;
+        const idx = draft.cropIds.indexOf(c.id);
+        if (idx >= 0) draft.cropIds.splice(idx, 1);
+        else draft.cropIds.push(c.id);
         renderStep();
       });
       grid.appendChild(btn);
@@ -87,7 +102,7 @@ export function renderOnboarding(root) {
     card.querySelector("#back-btn").addEventListener("click", () => { step = 1; renderStep(); });
     const nextBtn = card.querySelector("#next-btn");
     nextBtn.addEventListener("click", () => {
-      if (!draft.cropId) return;
+      if (!draft.cropIds.length) return;
       step = 3;
       renderStep();
     });
@@ -146,11 +161,12 @@ export function renderOnboarding(root) {
 
     card.querySelector("#back-btn").addEventListener("click", () => { step = 2; renderStep(); });
     finishBtn.addEventListener("click", () => {
-      if (!draft.locationId) return;
+      if (!draft.locationId || !draft.cropIds.length) return;
       saveState({
         onboarded: true,
         lang: draft.lang,
-        cropId: draft.cropId,
+        cropIds: draft.cropIds,
+        activeCropId: draft.cropIds[0],
         locationId: draft.locationId,
       });
       navigate("home");

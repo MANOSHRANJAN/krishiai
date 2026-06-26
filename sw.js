@@ -1,7 +1,7 @@
 // sw.js — Agri Nexus service worker.
 // Cache-first for static app shell, network-first for HTML, runtime cache for everything else.
 
-const CACHE = "agri-nexus-v1";
+const CACHE = "agri-nexus-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

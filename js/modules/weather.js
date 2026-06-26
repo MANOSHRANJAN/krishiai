@@ -24,7 +24,7 @@ export function renderWeather(root) {
     const forecast = getForecast(locationId, month);
     const today = forecast[0];
     const alerts = getAlerts(forecast);
-    const tip = getFarmingTip(forecast, state.cropId);
+    const tip = getFarmingTip(forecast, state.activeCropId);
 
     // Hero
     const hero = h(`

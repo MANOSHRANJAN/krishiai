@@ -5,7 +5,8 @@ const KEY = "agri-nexus-state-v1";
 const DEFAULTS = {
   onboarded: false,
   lang: "en",
-  cropId: null,
+  cropIds: [],        // all crops the user grows
+  activeCropId: null, // the one currently being viewed
   locationId: null,
   scans: [],          // saved plant doctor results
   alerts: [],         // mandi price alerts
@@ -22,17 +23,56 @@ export function loadState() {
   } catch (_) {
     _state = { ...DEFAULTS };
   }
+  // Migration: pre-multi-crop builds stored a single `cropId`.
+  // Move it onto cropIds + activeCropId so existing users keep their selection.
+  if (_state.cropId && (!_state.cropIds || !_state.cropIds.length)) {
+    _state.cropIds = [_state.cropId];
+    _state.activeCropId = _state.cropId;
+  }
+  if (!_state.cropIds) _state.cropIds = [];
+  if (!_state.activeCropId && _state.cropIds.length) {
+    _state.activeCropId = _state.cropIds[0];
+  }
+  // Keep legacy cropId in sync so any unmigrated reader still works.
+  _state.cropId = _state.activeCropId;
   return _state;
 }
 
 export function saveState(patch) {
   const next = { ...loadState(), ...patch };
+  // Re-derive cropId from activeCropId for any legacy reader.
+  if ("activeCropId" in patch || "cropIds" in patch) {
+    if (!next.activeCropId && next.cropIds && next.cropIds.length) {
+      next.activeCropId = next.cropIds[0];
+    }
+    next.cropId = next.activeCropId;
+  }
   _state = next;
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (_) {}
   return next;
 }
 
 export function getState() { return loadState(); }
+
+export function setActiveCrop(cropId) {
+  const s = loadState();
+  if (!s.cropIds.includes(cropId)) return s;
+  return saveState({ activeCropId: cropId });
+}
+
+export function addCrop(cropId) {
+  const s = loadState();
+  if (s.cropIds.includes(cropId)) return s;
+  const cropIds = [...s.cropIds, cropId];
+  return saveState({ cropIds, activeCropId: s.activeCropId || cropId });
+}
+
+export function removeCrop(cropId) {
+  const s = loadState();
+  const cropIds = s.cropIds.filter(c => c !== cropId);
+  const activeCropId = s.activeCropId === cropId ? (cropIds[0] || null) : s.activeCropId;
+  return saveState({ cropIds, activeCropId });
+}
 
 export function pushScan(scan) {
   const s = loadState();

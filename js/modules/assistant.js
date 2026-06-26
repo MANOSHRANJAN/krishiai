@@ -13,7 +13,7 @@ import { escapeHTML, nl2br, h, toast } from "../ui.js";
 export function renderAssistant(root, params) {
   const state = getState();
   const lang = getLang();
-  const crop = getCrop(state.cropId);
+  const crop = getCrop(state.activeCropId);
   const loc  = getLocation(state.locationId);
 
   const { page } = renderShell(root, { title: t("assistantTitle"), showBack: true });
@@ -28,7 +28,7 @@ export function renderAssistant(root, params) {
   page.appendChild(ctx);
 
   // Quick questions (suggested)
-  const suggestions = suggestedQuestions({ cropId: state.cropId, lang });
+  const suggestions = suggestedQuestions({ cropId: state.activeCropId, lang });
   const sugWrap = h(`<div></div>`);
   if (state.chat.length === 0) {
     sugWrap.innerHTML = `
@@ -123,7 +123,7 @@ export function renderAssistant(root, params) {
     appendMessage({ role: "me", text, ts: Date.now() }, true);
     pushChat({ role: "me", text, ts: Date.now() });
 
-    const match = findAnswer(text, { cropId: state.cropId });
+    const match = findAnswer(text, { cropId: state.activeCropId });
     let reply, src;
     if (match) {
       reply = match.a[lang] || match.a.en;

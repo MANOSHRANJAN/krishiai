@@ -3,26 +3,42 @@
 import { renderShell } from "../chrome.js";
 import { t, tn, getLang } from "../i18n.js";
 import { icon } from "../icons.js";
-import { getState } from "../storage.js";
+import { getState, setActiveCrop } from "../storage.js";
 import { getCrop, stageLabel } from "../data/crops.js";
 import { FERTILIZERS, matchFertilizer, scoreFertilizer, recommendedDose } from "../data/fertilizers.js";
 import { speak } from "../voice.js";
 import { escapeHTML, h, toast, fileToDataURL } from "../ui.js";
+import { navigate } from "../router.js";
 
 export function renderFertilizer(root) {
-  const state = getState();
   const lang = getLang();
-  const crop = getCrop(state.cropId);
-  const stages = (crop && crop.growthStages) || [];
-  let stage = stages[1] || stages[0] || null;
+  const { page } = renderShell(root, { title: t("fertilizerTitle"), showBack: true });
 
-  let chosen = null; // selected fertilizer object
+  // Per-crop stage choice. Resets when user switches crop.
+  const stagePerCrop = {};
+  let chosen = null;
   let scanning = false;
 
-  const { page } = renderShell(root, { title: t("fertilizerTitle"), showBack: true });
+  function ctx() {
+    const s = getState();
+    const crop = getCrop(s.activeCropId);
+    const stages = (crop && crop.growthStages) || [];
+    if (!stagePerCrop[s.activeCropId]) {
+      stagePerCrop[s.activeCropId] = stages[1] || stages[0] || null;
+    }
+    return { state: s, crop, stages, stage: stagePerCrop[s.activeCropId] };
+  }
 
   function paint() {
     page.innerHTML = "";
+    const { state, crop, stages, stage } = ctx();
+
+    // Crop switcher
+    page.appendChild(buildCropSwitcher(state, () => {
+      chosen = null;
+      scanning = false;
+      paint();
+    }));
 
     page.appendChild(h(`<p class="page__sub" style="margin:0;">${escapeHTML(t("fertilizerIntro"))}</p>`));
 
@@ -37,7 +53,7 @@ export function renderFertilizer(root) {
           </div>
         </div>
         <div class="field">
-          <label for="stage-select" style="font-size:13px; color:var(--c-text-soft);">${escapeHTML(t("severity"))} / Stage</label>
+          <label for="stage-select" style="font-size:13px; color:var(--c-text-soft);">Stage</label>
           <select id="stage-select"></select>
         </div>
       </section>
@@ -52,7 +68,7 @@ export function renderFertilizer(root) {
       stageSelect.appendChild(opt);
     }
     stageSelect.addEventListener("change", () => {
-      stage = stageSelect.value;
+      stagePerCrop[state.activeCropId] = stageSelect.value;
       paint();
     });
 
@@ -84,14 +100,13 @@ export function renderFertilizer(root) {
   async function onCamPick(ev) {
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
-    // We can't OCR — pick a plausible fertilizer for the demo.
     scanning = true;
     paint();
     try { await fileToDataURL(file); } catch (_) {}
     setTimeout(() => {
-      // Bias toward a fertilizer suited to crop+stage so the demo feels relevant
+      const { state, stage } = ctx();
       const ranked = FERTILIZERS
-        .map(f => ({ f, s: scoreFertilizer(f.id, state.cropId, stage).score }))
+        .map(f => ({ f, s: scoreFertilizer(f.id, state.activeCropId, stage).score }))
         .sort((a, b) => b.s - a.s);
       chosen = ranked[Math.floor(Math.random() * Math.min(3, ranked.length))].f;
       scanning = false;
@@ -138,9 +153,10 @@ export function renderFertilizer(root) {
   }
 
   function paintResult() {
+    const { state, stage } = ctx();
     const f = chosen;
-    const score = scoreFertilizer(f.id, state.cropId, stage);
-    const dose = recommendedDose(f.id, state.cropId);
+    const score = scoreFertilizer(f.id, state.activeCropId, stage);
+    const dose = recommendedDose(f.id, state.activeCropId);
     const verdictKey = score.verdict === "good" ? "goodForCrop" : score.verdict === "bad" ? "notForCrop" : "okayForCrop";
     const verdictClass = score.verdict === "good" ? "verdict--good" : score.verdict === "bad" ? "verdict--bad" : "verdict--meh";
     const verdictIcon = score.verdict === "good" ? "check" : score.verdict === "bad" ? "cross" : "warn";
@@ -202,6 +218,42 @@ export function renderFertilizer(root) {
   }
 
   paint();
+}
+
+// Reusable crop switcher (matches the one on home + doctor)
+function buildCropSwitcher(state, onChange) {
+  const cropIds = state.cropIds || [];
+  const switcher = document.createElement("div");
+  switcher.className = "crop-switcher";
+  switcher.setAttribute("role", "tablist");
+  switcher.setAttribute("aria-label", t("yourCrops"));
+  for (const cid of cropIds) {
+    const c = getCrop(cid);
+    if (!c) continue;
+    const isActive = cid === state.activeCropId;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "crop-chip" + (isActive ? " crop-chip--active" : "");
+    chip.setAttribute("role", "tab");
+    chip.setAttribute("aria-selected", isActive ? "true" : "false");
+    chip.innerHTML = `
+      <span class="crop-chip__dot" style="background:${c.color};">${escapeHTML(c.short)}</span>
+      <span class="crop-chip__name">${escapeHTML(tn(c.name))}</span>
+    `;
+    chip.addEventListener("click", () => {
+      if (cid === state.activeCropId) return;
+      setActiveCrop(cid);
+      onChange();
+    });
+    switcher.appendChild(chip);
+  }
+  const addChip = document.createElement("button");
+  addChip.type = "button";
+  addChip.className = "crop-chip crop-chip--add";
+  addChip.innerHTML = `<span style="font-weight:800;">＋</span> <span>${escapeHTML(t("addCrop"))}</span>`;
+  addChip.addEventListener("click", () => navigate("onboarding"));
+  switcher.appendChild(addChip);
+  return switcher;
 }
 
 function nutrientBar(key, letter, value, max, label) {

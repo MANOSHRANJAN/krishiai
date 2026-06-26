@@ -14,7 +14,7 @@ import { saveState } from "../storage.js";
 export function renderMandi(root) {
   const state = getState();
   const lang = getLang();
-  let cropId = state.cropId;
+  let cropId = state.activeCropId;
 
   const { page } = renderShell(root, { title: t("mandiTitle"), showBack: true });
 

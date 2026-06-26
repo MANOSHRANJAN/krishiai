@@ -3,26 +3,60 @@
 import { renderShell } from "../chrome.js";
 import { t, tn, getLang } from "../i18n.js";
 import { icon } from "../icons.js";
-import { getState } from "../storage.js";
+import { getState, setActiveCrop } from "../storage.js";
 import { getCrop } from "../data/crops.js";
 import { getLocation } from "../data/locations.js";
 import { getForecast, getFarmingTip } from "../data/weather.js";
 import { bestPrice, PRICE_UNIT } from "../data/mandi.js";
 import { speak } from "../voice.js";
-import { navigate } from "../router.js";
+import { navigate, render as rerender } from "../router.js";
 import { escapeHTML } from "../ui.js";
 
 export function renderHome(root) {
   const state = getState();
   const lang = getLang();
-  const crop = getCrop(state.cropId);
+  const crop = getCrop(state.activeCropId);
   const loc  = getLocation(state.locationId);
 
   const { page } = renderShell(root, { title: t("appName"), showBack: false });
 
+  // Crop switcher — only show if user grows more than one (or any, so they can add)
+  const cropIds = state.cropIds || [];
+  const switcher = document.createElement("div");
+  switcher.className = "crop-switcher";
+  switcher.setAttribute("role", "tablist");
+  switcher.setAttribute("aria-label", t("yourCrops"));
+  for (const cid of cropIds) {
+    const c = getCrop(cid);
+    if (!c) continue;
+    const isActive = cid === state.activeCropId;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "crop-chip" + (isActive ? " crop-chip--active" : "");
+    chip.setAttribute("role", "tab");
+    chip.setAttribute("aria-selected", isActive ? "true" : "false");
+    chip.innerHTML = `
+      <span class="crop-chip__dot" style="background:${c.color};">${escapeHTML(c.short)}</span>
+      <span class="crop-chip__name">${escapeHTML(tn(c.name))}</span>
+    `;
+    chip.addEventListener("click", () => {
+      if (cid === state.activeCropId) return;
+      setActiveCrop(cid);
+      rerender();
+    });
+    switcher.appendChild(chip);
+  }
+  const addChip = document.createElement("button");
+  addChip.type = "button";
+  addChip.className = "crop-chip crop-chip--add";
+  addChip.innerHTML = `<span style="font-weight:800;">＋</span> <span>${escapeHTML(t("addCrop"))}</span>`;
+  addChip.addEventListener("click", () => navigate("onboarding"));
+  switcher.appendChild(addChip);
+  page.appendChild(switcher);
+
   // Hero greeting card
   const today = getForecast(state.locationId, new Date().getMonth())[0];
-  const tip = getFarmingTip(getForecast(state.locationId, new Date().getMonth()), state.cropId);
+  const tip = getFarmingTip(getForecast(state.locationId, new Date().getMonth()), state.activeCropId);
 
   const hero = document.createElement("section");
   hero.className = "card card--hero";
@@ -100,7 +134,7 @@ export function renderHome(root) {
   weatherTile.addEventListener("click", () => navigate("weather"));
   summaryGrid.appendChild(weatherTile);
 
-  const best = bestPrice(state.cropId, state.locationId);
+  const best = bestPrice(state.activeCropId, state.locationId);
   const priceTile = document.createElement("button");
   priceTile.className = "tile";
   priceTile.style.background = "linear-gradient(135deg,#66bb6a,#2e7d32)";
@@ -109,7 +143,7 @@ export function renderHome(root) {
     priceTile.innerHTML = `
       <span class="icon" aria-hidden="true">${icon("mandi", { size: 36 })}</span>
       <p class="tile__title" style="color:#fff;">${escapeHTML(t("todayPrice"))}</p>
-      <p class="tile__sub" style="color:rgba(255,255,255,.85);">₹${best.price} / ${PRICE_UNIT(state.cropId)} · ${escapeHTML(tn(best.location.name))}</p>
+      <p class="tile__sub" style="color:rgba(255,255,255,.85);">₹${best.price} / ${PRICE_UNIT(state.activeCropId)} · ${escapeHTML(tn(best.location.name))}</p>
     `;
   } else {
     priceTile.innerHTML = `
@@ -122,14 +156,10 @@ export function renderHome(root) {
 
   page.appendChild(summaryGrid);
 
-  // Crop / location chips
+  // Location chip (multi-crop is handled by the switcher above)
   const ctxRow = document.createElement("div");
   ctxRow.className = "context-strip";
   ctxRow.innerHTML = `
-    <span class="chip chip--soft">
-      <span class="icon" aria-hidden="true">${icon("leaf", { size: 16 })}</span>
-      ${escapeHTML(t("yourCrop"))}: ${escapeHTML(tn(crop?.name) || "")}
-    </span>
     <span class="chip chip--soft">
       <span class="icon" aria-hidden="true">${icon("pin", { size: 16 })}</span>
       ${escapeHTML(tn(loc?.name) || "")}
