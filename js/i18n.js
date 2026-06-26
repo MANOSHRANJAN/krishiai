@@ -1,9 +1,9 @@
-// i18n.js — translations for Agri Nexus
+// i18n.js — translations for Krishi AI
 // Languages: English (en), Hindi (hi), Assamese (as)
 
 export const STRINGS = {
   en: {
-    appName: "Agri Nexus",
+    appName: "Krishi AI",
     demoMode: "Demo data",
     back: "Back",
     listen: "Listen",
@@ -18,7 +18,7 @@ export const STRINGS = {
     mandi: "Mandi",
 
     // Onboarding
-    welcome: "Welcome to Agri Nexus",
+    welcome: "Welcome to Krishi AI",
     pickLang: "Choose your language",
     pickCrop: "What do you grow?",
     pickLocation: "Where is your farm?",
@@ -127,7 +127,7 @@ export const STRINGS = {
   },
 
   hi: {
-    appName: "एग्री नेक्सस",
+    appName: "कृषि एआई",
     demoMode: "नमूना डेटा",
     back: "वापस",
     listen: "सुनें",
@@ -141,7 +141,7 @@ export const STRINGS = {
     weather: "मौसम",
     mandi: "मंडी",
 
-    welcome: "एग्री नेक्सस में स्वागत है",
+    welcome: "कृषि एआई में स्वागत है",
     pickLang: "अपनी भाषा चुनें",
     pickCrop: "आप क्या उगाते हैं?",
     pickLocation: "आपका खेत कहाँ है?",
@@ -242,7 +242,7 @@ export const STRINGS = {
   },
 
   as: {
-    appName: "এগ্ৰি নেক্সাছ",
+    appName: "কৃষি এআই",
     demoMode: "নমুনা তথ্য",
     back: "উভতি",
     listen: "শুনক",
@@ -256,7 +256,7 @@ export const STRINGS = {
     weather: "বতৰ",
     mandi: "মন্দি",
 
-    welcome: "এগ্ৰি নেক্সাছলৈ স্বাগতম",
+    welcome: "কৃষি এআইলৈ স্বাগতম",
     pickLang: "আপোনাৰ ভাষা বাছনি কৰক",
     pickCrop: "আপুনি কি খেতি কৰে?",
     pickLocation: "আপোনাৰ পথাৰ ক’ত?",

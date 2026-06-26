@@ -1,6 +1,6 @@
 {
-  "name": "Agri Nexus",
-  "short_name": "AgriNexus",
+  "name": "Krishi AI",
+  "short_name": "KrishiAI",
   "description": "AI-powered farming companion for Indian smallholder farmers — plant doctor, fertilizer scanner, weather, mandi prices, voice assistant. Offline-first, multilingual (English, Hindi, Assamese).",
   "start_url": "./",
   "scope": "./",

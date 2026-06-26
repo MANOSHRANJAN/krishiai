@@ -1,7 +1,7 @@
-// sw.js — Agri Nexus service worker.
+// sw.js — Krishi AI service worker.
 // Cache-first for static app shell, network-first for HTML, runtime cache for everything else.
 
-const CACHE = "agri-nexus-v2";
+const CACHE = "krishi-ai-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
